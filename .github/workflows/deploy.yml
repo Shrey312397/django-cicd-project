@@ -22,3 +22,17 @@ jobs:
 
       - name: Pipeline Completed
         run: echo "All Steps Completed Successfully"
+      - name: Deploy to Azure VM
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+
+          scp -i ~/.ssh/deploy_key index.html \
+            "$SERVER_USER@$SERVER_HOST:/var/www/cicd-project/index.html"
