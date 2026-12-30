@@ -1,5 +1,4 @@
-      - name: Checkout Code
-        uses: actions/checkout@v4
+
 name: My First CI CD Pipeline
 
 on:
