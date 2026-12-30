@@ -1,4 +1,5 @@
-
+      - name: Checkout Code
+        uses: actions/checkout@v4
 name: My First CI CD Pipeline
 
 on:
@@ -11,6 +12,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+          - name: Checkout Code
+            uses: actions/checkout@v4
+            
+                  - name: Check Application File
+        run: ls -la && test -f index.html
+        
       - name: Welcome
         run: echo "Pipeline Started Successfully"
 
