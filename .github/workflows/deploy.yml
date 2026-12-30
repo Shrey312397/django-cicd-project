@@ -1,5 +1,5 @@
 
-name: My First CI CD Pipeline
+name: CI CD Staging Production Pipeline
 
 on:
   push:
@@ -11,41 +11,64 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Download repository code
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 2. Check application file
       - name: Check Application File
         run: |
           ls -la
           test -f index.html
 
-      # 3. Basic CI checks
-      - name: Welcome
-        run: echo "Pipeline Started Successfully"
+      - name: Basic CI Checks
+        run: |
+          echo "Pipeline Started Successfully"
+          uname -a
+          python3 --version
 
-      - name: Check Linux
-        run: uname -a
-
-      - name: Check Python
-        run: python3 --version
-
-      - name: Pipeline Completed
-        run: echo "All Steps Completed Successfully"
-
-      # 4. Deploy application to Azure VM
-      - name: Deploy to Azure VM
+      - name: Setup SSH
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-
           ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
+      - name: Deploy to Staging
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
           scp -i ~/.ssh/deploy_key index.html \
-            "$SERVER_USER@$SERVER_HOST:/var/www/cicd-project/index.html"
+            "$SERVER_USER@$SERVER_HOST:/tmp/index.html"
+
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" \
+            "sudo cp /tmp/index.html /var/www/staging/index.html"
+
+      - name: Verify Staging
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" \
+            "curl -fsS http://localhost:8081/"
+
+      - name: Deploy to Production
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" \
+            "sudo cp /tmp/index.html /var/www/production/index.html"
+
+      - name: Verify Production
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$SERVER_USER@$SERVER_HOST" \
+            "curl -fsS http://localhost:8082/"
+
+      - name: Deployment Completed
+        run: echo "Staging and Production Deployment Successful"
