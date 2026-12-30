@@ -1,0 +1,24 @@
+
+name: My First CI CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Welcome
+        run: echo "Pipeline Started Successfully"
+
+      - name: Check Linux
+        run: uname -a
+
+      - name: Check Python
+        run: python3 --version
+
+      - name: Pipeline Completed
+        run: echo "All Steps Completed Successfully"
